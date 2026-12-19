@@ -25,34 +25,47 @@ function recapCharts(selected, start, end, predicates, cutoff) {
   const days = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
   if (!Number.isFinite(days) || days < 1) return '';
   const step = Math.ceil(days / 12);
-  const buckets = Array.from({length: Math.ceil(days / step)}, () => ({income: 0, expense: 0}));
+  const buckets = Array.from({length: Math.ceil(days / step)}, () => ({income:0, expense:0}));
+  const dateAt = offset => new Date(Date.parse(start) + offset * 86400000).toISOString().slice(0,10);
   for (const [date, day] of selected) {
-    const index = Math.floor((Date.parse(date) - Date.parse(start)) / 86400000 / step);
-    const summary = totals(day);
-    buckets[index].income += summary.income;
-    buckets[index].expense += summary.expense;
+    const index = Math.floor((Date.parse(date) - Date.parse(start)) / (86400000 * step));
+    const {income,expense} = totals(day);
+    buckets[index].income += income;
+    buckets[index].expense += expense;
   }
-  const ceiling = Math.max(1, ...buckets.flatMap(bucket => [bucket.income, bucket.expense]));
-  const base = Date.parse(start);
-  const dateAt = offset => new Date(base + offset * 86400000).toISOString().slice(0, 10);
-  const financial = buckets.map((bucket, index) => {
-    const first = dateAt(index * step);
-    const last = dateAt(Math.min(days - 1, (index + 1) * step - 1));
-    const label = first === last ? dayLabel(first) : dayLabel(first) + ' – ' + dayLabel(last);
-    return '<div class="recap-point"><span>' + label + '</span>' +
-      '<label>Pemasukan <b>' + rupiah(bucket.income) + '</b><meter min="0" max="' + ceiling + '" value="' + bucket.income + '"></meter></label>' +
-      '<label>Pengeluaran <b>' + rupiah(bucket.expense) + '</b><meter class="recap-expense" min="0" max="' + ceiling + '" value="' + bucket.expense + '"></meter></label></div>';
+  const maximum = Math.max(1,...buckets.flatMap(b => [b.income,b.expense]));
+  const rangeLabel = date => new Date(date+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+  const columns = buckets.map((bucket,index) => {
+    const first = dateAt(index*step), last = dateAt(Math.min(days-1,(index+1)*step-1));
+    const label = dayLabel(first)+(first===last?'':' – '+dayLabel(last));
+    const detail = label+' • Masuk '+rupiah(bucket.income)+' • Keluar '+rupiah(bucket.expense);
+    return '<button type="button" class="recap-column" data-chart-detail="'+esc(detail)+'" aria-label="'+esc(detail)+'" title="'+esc(detail)+'"><span class="recap-pair"><i style="height:'+bucket.income/maximum*100+'%"></i><i style="height:'+bucket.expense/maximum*100+'%"></i></span><small>'+rangeLabel(first)+'</small></button>';
   }).join('');
-  const streaks = predicates.map(({name,test}) => ({name,...streakFor(state.days,test,cutoff)}));
-  const longest = Math.max(1,...streaks.map(row => row.best));
-  const streak = streaks.map(row => '<div class="recap-point"><span>' + esc(row.name) + '</span>' +
-    '<label>Saat ini <b>' + row.current + ' hari</b><meter min="0" max="' + longest + '" value="' + row.current + '"></meter></label>' +
-    '<label>Terpanjang <b>' + row.best + ' hari</b><meter class="recap-record" min="0" max="' + longest + '" value="' + row.best + '"></meter></label></div>').join('');
-  return '<div class="recap-charts"><section class="card"><h2>Tren pemasukan dan pengeluaran</h2>' +
-    (buckets.some(b => b.income || b.expense) ? financial : '<p class="hint">Belum ada transaksi pada periode ini.</p>') +
-    '</section><section class="card"><h2>Streak saat ini dan terpanjang</h2><p class="hint">Hingga ' + dayLabel(cutoff) +
-    '. Streak terpanjang dihitung dari seluruh riwayat hingga tanggal ini.</p>' + streak + '</section></div>';
+  const calendarEnd = end < cutoff ? end : cutoff;
+  const shown = Math.min(84,Math.max(0,Math.round((Date.parse(calendarEnd)-Date.parse(start))/86400000)+1));
+  const firstDay = Growth.shift(calendarEnd,1-shown);
+  const leading = (new Date(firstDay).getUTCDay()+6)%7;
+  const rows = predicates.map(({name,test},group)=>{
+    const {current,best}=streakFor(state.days,test,cutoff);
+    const cells = Array.from({length:shown},(_,index)=>{
+      const date=Growth.shift(firstDay,index), day=state.days[date], active=day&&test(day);
+      const detail=name+' • '+dayLabel(date)+' • '+(active?'Tercatat':'Belum tercatat');
+      return '<button type="button" class="recap-cell'+(active?' is-active':'')+'" aria-label="'+esc(detail)+'" title="'+esc(detail)+'" data-chart-detail="'+esc(detail)+'"></button>';
+    }).join('');
+    return '<details class="recap-calendar"'+(group===0?' open':'')+'><summary>'+esc(name)+' <span>'+current+' hari · Rekor '+best+'</span></summary><div class="recap-calendar-grid" style="--weeks:'+Math.max(1,Math.ceil((leading+shown)/7))+'">'+
+      Array.from({length:leading},()=>'<span></span>').join('')+cells+'</div><p class="hint recap-chart-detail" aria-live="polite">Pilih tanggal untuk melihat catatan.</p></details>';
+  }).join('');
+  return '<div class="recap-charts"><section class="card"><h2>Arus kas dari waktu ke waktu</h2>'+
+    (buckets.some(b=>b.income||b.expense)?'<p class="recap-legend"><span>● Pemasukan</span> <span>● Pengeluaran</span></p><div class="recap-plot"><div class="recap-axis"><small>'+rupiah(maximum)+'</small><small>'+rupiah(maximum/2)+'</small><small>Rp0</small></div><div class="recap-series">'+columns+'</div></div><p class="recap-chart-detail hint" aria-live="polite">Pilih batang untuk melihat nominal dan tanggal.</p>':'<p class="hint">Belum ada transaksi pada periode ini.</p>')+
+    '</section><section class="card"><h2>Kalender konsistensi</h2>'+
+    (shown?'<p class="hint">'+dayLabel(firstDay)+' – '+dayLabel(calendarEnd)+(shown===84?' · 12 minggu terakhir':'')+' · Hijau berarti tercatat.</p>'+rows:'<p class="hint">Belum ada hari yang berlalu di periode ini.</p>')+'</section></div>';
 }
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-chart-detail]');
+  if(!button)return;
+  const panel=button.closest('details, section');
+  panel.querySelector('.recap-chart-detail').textContent=button.dataset.chartDetail;
+});
 function renderRecap(){const date=$('#date').value;let [start,end]=recapBounds(recapMode,date,rangeStart||date,rangeEnd||date);const selected=Object.entries(state.days).filter(([k])=>k>=start&&k<=end),all=selected.flatMap(([,d])=>d.entries),t=totals({entries:all}),positive=selected.flatMap(([,d])=>growth(d)),done=selected.reduce((s,[,d])=>s+d.priorities.filter(p=>p.done).length,0);const cutoff=end<localDate()?end:localDate();const predicates=[...growthTypes.map(name=>({name,test:d=>growth(d).some(g=>g.kind===name)})),{name:'Salat wajib lengkap',test:d=>worshipRequired.some(n=>d.worship?.[n]!=='skip')&&worshipRequired.every(n=>['done','skip'].includes(d.worship?.[n]))}];$('#content').innerHTML=`<section class="card section-space"><div class="finance-toolbar"><div><h2>Rekap perjalananmu</h2><p class="hint">${dayLabel(start)} — ${dayLabel(end)}</p></div><label>Periode<select id="recapMode"><option value="month" ${recapMode==='month'?'selected':''}>Bulanan</option><option value="year" ${recapMode==='year'?'selected':''}>Tahunan</option><option value="custom" ${recapMode==='custom'?'selected':''}>Rentang sendiri</option></select></label></div>${recapMode==='custom'?`<form id="rangeForm" class="range-form"><label>Dari<input type="date" name="start" value="${esc(start)}" required></label><label>Sampai<input type="date" name="end" value="${esc(end)}" required></label><button class="primary">Terapkan</button></form>`:''}<p class="hint">Untuk bulan / tahun lain, ubah tanggal di atas. Hutang dan tabungan tidak disertakan.</p></section><div class="stats">${stat('PRIORITAS SELESAI',done,'Dalam periode terpilih',true)}${stat('AKTIVITAS POSITIF',positive.length,positive.reduce((s,g)=>s+g.minutes,0)+' menit tercatat')}${stat('PEMASUKAN',rupiah(t.income),'Transaksi umum')}${stat('PENGELUARAN',rupiah(t.expense),'Transaksi umum')}</div>${recapCharts(selected,start,end,predicates,cutoff)}<div class="grid"><div class="stack"><section class="card"><h2>Aktivitas positif</h2>${growthTypes.map(name=>{const group=positive.filter(g=>g.kind===name);return `<div class="metric-row"><span>${name}</span><strong>${group.length} kali · ${group.reduce((s,g)=>s+g.minutes,0)} mnt</strong></div>`}).join('')}</section></div><div class="stack"><section class="card"><h2>Rekap ibadah</h2><p class="hint">Wajib dan sunnah yang tercatat dalam periode ini.</p>${[...worshipRequired,...worshipOptional].map(name=>`<div class="metric-row"><span>${name}</span><strong>${selected.filter(([,d])=>d.worship?.[name]==='done').length} kali</strong></div>`).join('')}</section><section class="card"><h2>Refleksi yang kamu simpan</h2>${selected.filter(([,d])=>d.good).reverse().map(([k,d])=>`<div class="timeline-item"><div class="entry-body"><strong>${dayLabel(k)}</strong><p>${esc(d.good)}</p></div></div>`).join('')||empty('Belum ada refleksi.','Tuliskan hal baikmu di halaman Hari Ini.')}</section></div></div>`}
 renderFinance=function(){baseFinance();$('#content').insertAdjacentHTML('beforeend',`<details class="card private-section"><summary>Catatan pribadi <span>· buka bila diperlukan</span></summary><p class="hint">Hutang dan tabungan hanya tampil di ruang ini. Tidak masuk ringkasan, timeline, atau rekap umum. Tertutup secara default; tanpa kunci sandi. Tetap disertakan dalam file cadangan.</p><div id="privateContent">${privateContent()}</div></details>`)};
 function privateContent(){const list=state.privateLedger||[];return `<div class="grid private-grid">${['debt','saving'].map(kind=>`<section><h2>${kind==='debt'?'Hutang':'Tabungan'}</h2><p class="hint">${kind==='debt'?'Catat kewajiban dan cicilan yang telah dibayar.':'Catat tujuan, setoran, dan penarikan tabungan.'}</p><form class="life-form" data-private-create="${kind}"><label>${kind==='debt'?'Nama / keperluan':'Tujuan tabungan'}<input name="title" required maxlength="120"></label><label>${kind==='debt'?'Total hutang':'Target tabungan'} (Rp)<input name="target" type="number" min="1" max="1000000000000" required></label><label>${kind==='debt'?'Sudah dibayar':'Saldo awal'} (Rp)<input name="current" type="number" min="0" max="1000000000000" value="0" required></label><button class="primary">Tambah ${kind==='debt'?'hutang':'tabungan'}</button></form>${list.filter(p=>p.kind===kind).map(p=>`<article class="private-item"><h3>${esc(p.title)}</h3><p>${kind==='debt'?'Sisa hutang':'Terkumpul'} <strong>${rupiah(kind==='debt'?p.target-p.current:p.current)}</strong></p><p class="hint">${kind==='debt'?'Dibayar':'Target'}: ${rupiah(kind==='debt'?p.current:p.target)} · ${p.current===p.target?(kind==='debt'?'Lunas':'Target tercapai'):Math.round(p.current/p.target*100)+'%'}</p><progress value="${p.current}" max="${p.target}"></progress><form class="life-form" data-private-adjust="${esc(p.id)}"><label>Nominal (Rp)<input name="amount" type="number" min="1" max="1000000000000" required></label><label>Tindakan<select name="direction"><option value="add">${kind==='debt'?'Bayar cicilan':'Setor'}</option><option value="subtract">${kind==='debt'?'Koreksi pembayaran (kurangi)':'Tarik'}</option></select></label><button class="primary">Simpan perubahan</button></form><details><summary>Riwayat</summary><p class="hint">Dibuat ${esc(p.date)} · ${kind==='debt'?'Pembayaran':'Saldo'} awal ${rupiah(p.current-p.history.reduce((s,h)=>s+(h.direction==='subtract'?-h.amount:h.amount),0))}</p>${p.history.slice().reverse().map(h=>`<div class="metric-row"><span>${esc(h.date)} · ${h.direction==='subtract'?'Kurangi':'Tambah'}</span><span>${rupiah(h.amount)}</span></div>`).join('')||'<p class="hint">Belum ada perubahan.</p>'}</details></article>`).join('')}</section>`).join('')}</div>`}
