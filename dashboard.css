@@ -109,3 +109,18 @@ main:has(.finance-toolbar) .greeting { background: #e4edf7; }
 .recap-charts .recap-pair,.recap-charts .recap-axis{height:clamp(190px,30vw,300px)}
 .recap-charts .recap-column{min-width:40px}
 .recap-single section>.recap-picker{margin:12px 0}
+
+.recap-month-head{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;gap:8px;margin:14px 0 8px}
+.recap-month-head h3{font-size:16px;margin:0;color:#254b3b}
+.recap-month-nav,.recap-day{font:inherit;font-weight:650;border:1px solid #dce7dd;border-radius:10px;background:#f6f9f5;color:#274338;cursor:pointer}
+.recap-month-nav{height:40px;font-size:23px;line-height:1}
+.recap-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.recap-weekday{font-size:12px;font-weight:650;text-align:center;padding:4px 0;color:#50695c}
+.recap-day{width:100%;min-height:40px;padding:0;aspect-ratio:1.6;max-height:52px}
+.recap-day.is-active{background:#2f7058;border-color:#2f7058;color:#fff}
+.recap-day[aria-current=date]{text-decoration:underline;text-underline-offset:4px}
+.recap-day[aria-pressed=true]{outline:2px solid #385f99;outline-offset:1px}
+.recap-day:disabled,.recap-month-nav:disabled{opacity:.45;cursor:default}
+.recap-calendar-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:12px;color:#50695c}
+.recap-calendar-legend span:first-child{color:#2f7058}
+.recap-single .recap-calendar{max-width:520px}
