@@ -21,6 +21,54 @@ function weightChart(points){if(points.length<2)return '';const values=points.ma
 function renderWorship(){const d=day(),w=d.worship||{},rows=names=>names.map(name=>`<div class="worship-row"><label><input type="checkbox" data-worship="${esc(name)}" ${w[name]==='done'?'checked':''}><span>${esc(name)}</span></label><label class="skip-label"><input type="checkbox" data-worship-skip="${esc(name)}" ${w[name]==='skip'?'checked':''}> Tidak berlaku</label></div>`).join('');$('#content').innerHTML=`<div class="grid"><section class="card"><div class="card-head"><div><h2>Salat wajib</h2><p>Checklist sudah / belum untuk ${dayLabel($('#date').value)}.</p></div><span class="tag">${worshipRequired.filter(n=>w[n]==='done').length} / ${worshipRequired.filter(n=>w[n]!=='skip').length}</span></div>${rows(worshipRequired)}</section><section class="card"><div class="card-head"><div><h2>Ibadah sunnah</h2><p>Catat yang kamu lakukan sesuai kemampuan.</p></div><span>☾</span></div>${rows(worshipOptional)}</section></div><div class="banner"><span>☾</span><p>Ruang untuk mencatat, bukan menilai.<br><small>“Tidak berlaku” dikecualikan dari perhitungan konsistensi.</small></p></div>`}
 function recapBounds(mode,date,start,end){if(mode==='custom')return[start,end];if(mode==='year')return[date.slice(0,4)+'-01-01',date.slice(0,4)+'-12-31'];const dt=new Date(date+'T12:00:00');return[date.slice(0,7)+'-01',localDate(new Date(dt.getFullYear(),dt.getMonth()+1,0))]}
 function streakFor(days,predicate,end){const keys=Object.keys(days).filter(k=>k<=end).sort(),success=new Set(keys.filter(k=>predicate(days[k])));let best=0,run=0,previous='';for(const key of [...success].sort()){const before=new Date(key+'T12:00:00');before.setDate(before.getDate()-1);run=localDate(before)===previous?run+1:1;best=Math.max(best,run);previous=key}let cursor=new Date(end+'T12:00:00'),current=0;while(success.has(localDate(cursor))){current++;cursor.setDate(cursor.getDate()-1)}return{current,best}}
+function recapCategoryCharts(selected, days, step, dateAt) {
+  const groups = [
+    ['Durasi aktivitas','menit',['Belajar','Olahraga','Membaca','Keterampilan','Pengembangan pribadi']],
+    ['Literasi','halaman',['Halaman dibaca']],
+    ['Olahraga','km',['Jarak']],
+    ['Kesehatan','jam',['Tidur']],
+    ['Hidrasi','liter',['Air putih']],
+    ['Berat badan','kg',['Pengukuran terakhir']],
+    ['Ibadah','catatan',['Salat wajib','Ibadah sunnah']],
+    ['Kegiatan & prioritas','catatan',['Kegiatan','Prioritas selesai','Ide']],
+    ['Kebiasaan','centang',['Kebiasaan selesai']]
+  ].map(([title,unit,names])=>({title,unit,names,values:Array.from({length:Math.ceil(days/step)},()=>names.map(()=>0))}));
+  const sorted = selected.slice().sort(([a],[b])=>a.localeCompare(b));
+  for (const [date,day] of sorted) {
+    const index = Math.floor((Date.parse(date)-Date.parse(dateAt(0)))/86400000/step);
+    const values = groups.map(group=>group.values[index]);
+    for (const activity of day.growth||[]) {
+      const category=Growth.category(activity);
+      const durationIndex=[0,2,1,-1,3,4][category];
+      if(durationIndex>=0)values[0][durationIndex]+=activity.minutes||0;
+      if(category===1)values[1][0]+=Growth.pages(activity);
+      if(category===2)values[2][0]+=activity.km||0;
+      if(category===3 && activity.sleep)values[3][0]+=(activity.minutes||0)/60;
+      if(category===3)values[4][0]+=(activity.ml||0)/1000;
+    }
+    if(day.weight)values[5][0]=day.weight;
+    values[6][0]+=worshipRequired.filter(name=>day.worship?.[name]==='done').length;
+    values[6][1]+=worshipOptional.filter(name=>day.worship?.[name]==='done').length;
+    values[7][0]+=day.entries.filter(entry=>entry.type==='activity').length;
+    values[7][1]+=day.priorities.filter(priority=>priority.done).length;
+    values[7][2]+=day.entries.filter(entry=>entry.type==='idea').length;
+    values[8][0]+=Object.values(day.checked||{}).filter(Boolean).length;
+  }
+  const format = value => value.toLocaleString('id-ID',{maximumFractionDigits:2});
+  const shortDate = date => new Date(date+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+  return groups.map(({title,unit,names,values})=>{
+    const active=names.map((_,i)=>i).filter(i=>values.some(row=>row[i]>0));
+    if(!active.length)return '<section class="card"><h2>'+title+'</h2><p class="hint">Belum ada data pada periode ini.</p></section>';
+    const maximum=Math.max(...values.flat());
+    const legend=active.map(i=>'<span class="recap-color-'+i+'">● '+names[i]+'</span>').join('');
+    const columns=values.map((row,index)=>{
+      const first=dateAt(index*step),last=dateAt(Math.min(days-1,(index+1)*step-1));
+      const detail=dayLabel(first)+(first===last?'':' – '+dayLabel(last))+' • '+active.map(i=>names[i]+' '+(title==='Berat badan'&&!row[i]?'belum diukur':format(row[i])+' '+unit)).join(' • ');
+      return '<button type="button" class="recap-column" data-chart-detail="'+esc(detail)+'" aria-label="'+esc(detail)+'" title="'+esc(detail)+'"><span class="recap-pair">'+active.map(i=>'<i class="recap-color-'+i+'" style="height:'+row[i]/maximum*100+'%"></i>').join('')+'</span><small>'+shortDate(first)+'</small></button>';
+    }).join('');
+    return '<section class="card recap-category"><h2>'+title+'</h2><p class="recap-legend">'+legend+'</p><div class="recap-plot"><div class="recap-axis"><small>'+format(maximum)+' '+unit+'</small><small>'+format(maximum/2)+'</small><small>0</small></div><div class="recap-series">'+columns+'</div></div><p class="recap-chart-detail hint" aria-live="polite">Pilih rentang tanggal untuk melihat rinciannya.</p></section>';
+  }).join('');
+}
 function recapCharts(selected, start, end, predicates, cutoff) {
   const days = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
   if (!Number.isFinite(days) || days < 1) return '';
@@ -57,7 +105,7 @@ function recapCharts(selected, start, end, predicates, cutoff) {
   }).join('');
   return '<div class="recap-charts"><section class="card"><h2>Arus kas dari waktu ke waktu</h2>'+
     (buckets.some(b=>b.income||b.expense)?'<p class="recap-legend"><span>● Pemasukan</span> <span>● Pengeluaran</span></p><div class="recap-plot"><div class="recap-axis"><small>'+rupiah(maximum)+'</small><small>'+rupiah(maximum/2)+'</small><small>Rp0</small></div><div class="recap-series">'+columns+'</div></div><p class="recap-chart-detail hint" aria-live="polite">Pilih batang untuk melihat nominal dan tanggal.</p>':'<p class="hint">Belum ada transaksi pada periode ini.</p>')+
-    '</section><section class="card"><h2>Kalender konsistensi</h2>'+
+    '</section>'+recapCategoryCharts(selected,days,step,dateAt)+'<section class="card"><h2>Kalender konsistensi</h2>'+
     (shown?'<p class="hint">'+dayLabel(firstDay)+' – '+dayLabel(calendarEnd)+(shown===84?' · 12 minggu terakhir':'')+' · Hijau berarti tercatat.</p>'+rows:'<p class="hint">Belum ada hari yang berlalu di periode ini.</p>')+'</section></div>';
 }
 document.addEventListener('click',event=>{

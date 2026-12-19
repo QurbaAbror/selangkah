@@ -94,3 +94,10 @@ main:has(.finance-toolbar) .greeting { background: #e4edf7; }
 .recap-calendar .recap-cell{border:0;border-radius:3px;background:#e9eeea;min-height:0;padding:0;cursor:pointer}
 .recap-calendar .recap-cell.is-active{background:#2f7058}
 .recap-cell:focus-visible,.recap-column:focus-visible{outline:2px solid #355c8d;outline-offset:-2px}
+.recap-category .recap-legend{flex-wrap:wrap}
+.recap-category .recap-pair i{flex:1;min-width:0;max-width:17px;background:currentColor}
+.recap-category .recap-color-0{color:#2f7058}
+.recap-category .recap-color-1{color:#a34e2d}
+.recap-category .recap-color-2{color:#3e65a2}
+.recap-category .recap-color-3{color:#795297}
+.recap-category .recap-color-4{color:#876411}
