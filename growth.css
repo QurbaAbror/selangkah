@@ -1,0 +1,39 @@
+.grow{--accent:#2e6552;--pale:#e6f0e7;display:grid;gap:18px;min-width:0;padding-bottom:24px}
+.grow *{min-width:0}.grow button,.grow summary{cursor:pointer}
+.grow .rowG{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.grow .periodG{display:flex;border-radius:14px;background:#e9eee7;padding:4px;gap:2px}
+.grow button{border:0;background:none;color:var(--green);font-size:13px;font-family:inherit;font-weight:600;border-radius:11px;padding:10px 12px}
+.grow button:focus-visible{outline:3px solid #79a584}
+.grow .periodG button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #1232}
+.grow .solidG{background:var(--green);color:white;padding:12px 18px}
+.grow .softG{background:var(--pale);color:var(--accent)}
+.grow .tilesG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.grow .tileG,.grow .panelG{border:1px solid var(--line);background:white;border-radius:20px;padding:21px;text-align:left;overflow-wrap:anywhere}
+.grow .tileG{display:flex;flex-direction:column;gap:12px;color:var(--ink);transition:transform .18s,box-shadow .18s}
+.grow .tileG:hover{transform:translateY(-2px);box-shadow:0 8px 24px #2449320f}
+.grow .tileG>.rowG{width:100%}.grow .tileG .rowG:first-child{justify-content:flex-start;flex-wrap:nowrap}
+.grow .badgeG{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--pale);color:var(--accent);flex-shrink:0}
+.grow .badgeG svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.grow .tileG b{font-size:16px;line-height:1.18;flex:1}
+.grow .bigG{font-size:26px;letter-spacing:-1px;font-weight:750;line-height:1.15;color:var(--accent)}
+.grow small,.grow .mutedG{font-size:12px;line-height:1.5;color:#53675e;font-weight:450}
+.grow .trackG{display:block;height:6px;border-radius:6px;background:var(--pale);width:100%;margin-top:auto;overflow:hidden}
+.grow .trackG i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.grow .heroG{background:#1f5144;color:#fff;border-radius:20px;padding:22px;display:flex;gap:20px;justify-content:space-between;align-items:center}
+.grow .heroG small{color:#d0e5d6}.grow .heroG strong{display:block;font-size:25px;letter-spacing:-.7px;margin:6px 0}
+.grow .plotG{display:flex;align-items:stretch;flex:1;gap:5px;height:104px;max-width:62%}
+.grow .barG{flex:1;display:flex;flex-direction:column;justify-content:flex-end;text-align:center;gap:4px;font-size:10px}
+.grow .barG i{display:block;background:#bfde9f;min-height:2px;border-radius:5px 5px 2px 2px;width:min(78%,38px);margin:0 auto}
+.grow .formG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.grow label{font-size:13px;font-weight:600;display:grid;gap:6px;color:var(--ink)}
+.grow input,.grow select,.grow textarea{width:100%;padding:12px;border:1px solid #ccdace;border-radius:10px;background:white;color:var(--ink);font:inherit;font-size:15px}
+.grow .wideG{grid-column:1/-1}.grow .lineG{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.grow .lineG:last-child{border:0;padding-bottom:0}.grow .lineG strong,.grow .lineG small{display:block}
+.grow .lineG>div:first-child{flex:1 1 175px}.grow .dangerG{color:#a54631}
+.grow h2{font-size:18px;margin:0}.grow summary{font-weight:650}.grow .lineG p{white-space:pre-wrap;margin-top:5px}
+.grow .subG{display:flex;gap:6px;align-items:center;margin-top:10px}.grow .subG input{flex:1}
+.grow .emptyG{padding:20px 0 0;color:var(--muted)}
+@media(max-width:1150px){.grow .tilesG{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.grow{gap:12px}.grow .tilesG{gap:10px}.grow .tileG,.grow .panelG,.grow .heroG{padding:15px;border-radius:16px}.grow .tileG{gap:9px}.grow .tileG .rowG:first-child{align-items:flex-start;flex-direction:column;gap:8px}.grow .tileG b{font-size:15px}.grow .bigG{font-size:21px}.grow .heroG{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.grow .plotG{max-width:none;width:100%;gap:3px}.grow .periodG{width:100%}.grow .periodG button{flex:1;font-size:12px;padding:9px 2px}.grow .formG{gap:10px}.grow .subG button{padding:8px 5px}.grow .tileG small{font-size:11px}.grow .rowG{gap:6px}.grow .badgeG{height:34px;width:34px}.grow .heroG strong{font-size:22px}}
+
+.grow .noPlotG{max-width:245px}.grow .heroG .barG{overflow-wrap:normal}.grow .heroG .barG>span{white-space:nowrap}
