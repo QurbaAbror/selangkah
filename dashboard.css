@@ -101,3 +101,11 @@ main:has(.finance-toolbar) .greeting { background: #e4edf7; }
 .recap-category .recap-color-2{color:#3e65a2}
 .recap-category .recap-color-3{color:#795297}
 .recap-category .recap-color-4{color:#876411}
+
+.recap-charts,.recap-single{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:16px 0}
+.recap-charts [hidden],.recap-single [hidden]{display:none!important}
+.recap-picker{display:grid;gap:6px;max-width:320px;font-size:13px;font-weight:650}
+.recap-picker select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:8px 12px;font:inherit}
+.recap-charts .recap-pair,.recap-charts .recap-axis{height:clamp(190px,30vw,300px)}
+.recap-charts .recap-column{min-width:40px}
+.recap-single section>.recap-picker{margin:12px 0}
