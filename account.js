@@ -51,15 +51,7 @@
      if(changed)schedule();
    }
  }
- $('#loginForm').onsubmit=async e=>{
-   e.preventDefault();const submit=e.currentTarget.querySelector('button');submit.disabled=true;
-   show('Meminta tautan masuk…');
-   try{
-     const {error}=await client.auth.signInWithOtp({email:$('#ownerEmail').value.trim(),
-       options:{emailRedirectTo:'https://qurbaabror.github.io/selangkah/'}});
-     show(error?'Tautan belum terkirim. Periksa alamat email pemilik atau coba lagi nanti.':'Periksa kotak masuk dan folder spam. Buka tautan di perangkat ini.');
-   }catch{show('Tidak dapat menghubungi Supabase.')}finally{submit.disabled=false}
- };
+ const updateLogin=installPasswordAuth(client.auth,box);
  $('#syncNow').onclick=sync;
  $('#logout').onclick=async()=>{
    paused=true;clearTimeout(timer);
@@ -68,7 +60,7 @@
  };
  client.auth.onAuthStateChange((event,session)=>{
    const previous=user?.id;user=session?.user;
-   $('#loginForm').hidden=!!user;$('#signedIn').hidden=!user;
+   updateLogin(event,user);
    $('#identity').textContent=user?.email||'';
    if(!user){
      clearTimeout(timer);paused=true;label('Masuk & sinkronkan');
